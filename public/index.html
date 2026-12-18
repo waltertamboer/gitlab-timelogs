@@ -30,6 +30,11 @@
     min-height: 100vh;
     line-height: 1.45;
   }
+  /* ── Scrollbars ── */
+  :root { --scroll-thumb: #3d4452; --scroll-thumb-hover: #5a6272; }
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+  *:hover { scrollbar-color: var(--scroll-thumb-hover) transparent; }
+
   .screen { display: none; }
   .screen.active { display: block; }
 
@@ -46,8 +51,17 @@
   .setup-card .fields { display: flex; flex-direction: column; gap: 16px; }
 
   /* ── Main screen ── */
-  #mainScreen { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
-  header.app { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  #mainScreen.active { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header.app { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+  .layout { flex: 1; min-height: 0; display: flex; }
+  .col { min-width: 0; overflow-y: auto; }
+  .col-cal { flex: none; width: 360px; padding: 18px 16px 20px 20px; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .col-day { flex: 1; padding: 18px 24px 60px; }
+  .col-detail { display: flex; flex: none; width: 460px; max-width: 50vw; border-left: 1px solid var(--border); background: var(--panel); flex-direction: column; overflow: hidden; }
+  .ip-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+  .ip-empty .big { font-size: 15px; color: var(--text); }
+  .col-detail.open .ip-empty { display: none; }
+  .col-detail:not(.open) .ip-head, .col-detail:not(.open) .ip-body, .col-detail:not(.open) .ip-footer { display: none; }
   header.app h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; font-weight: 650; }
   header.app h1 .dot { color: var(--accent); }
   .user-chip {
@@ -303,6 +317,24 @@
   }
   .logtime-hours:focus { border-color: var(--accent-2); }
   .logtime-hours.has-value { font-weight: 700; }
+  .search-card { margin-bottom: 20px; overflow: hidden; }
+  .search-bar { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+  .search-bar input[type=search] {
+    flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 9px; padding: 9px 11px; font-size: 14px; font-family: var(--sans); outline: none;
+  }
+  .search-bar input[type=search]:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(110,73,203,.15); }
+  .search-bar label { font-size: 12px; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  #searchResults { border-top: 1px solid var(--border); max-height: 360px; overflow-y: auto; }
+  .search-msg { padding: 14px 16px; font-size: 13px; color: var(--muted); }
+  .search-add { font-size: 11px; padding: 2px 8px; border-radius: 5px; font-weight: 600; white-space: nowrap; background: rgba(252,109,38,.12); border-color: rgba(252,109,38,.3); color: var(--accent); }
+  .search-add:hover { background: rgba(252,109,38,.24); border-color: var(--accent); }
+  .search-add:disabled { opacity: .5; cursor: default; }
+  .lt-fill { height: 28px; padding: 0 8px; font-size: 11px; font-weight: 600; border-radius: 7px; flex: none; color: var(--muted); white-space: nowrap; }
+  .lt-fill:hover { color: var(--text); }
+  .lt-hint { font-size: 11px; color: var(--muted); }
+  .unlogged-add { margin-left: 10px; font-size: 11px; padding: 2px 9px; border-radius: 5px; font-weight: 600; background: rgba(245,200,66,.14); border-color: rgba(245,200,66,.35); color: #f5c842; }
+  .unlogged-add:hover { background: rgba(245,200,66,.26); border-color: #f5c842; }
   .lt-unit { font-size: 13px; color: var(--muted); }
   .lt-pct { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 32px; text-align: right; }
   /* footer */
@@ -346,19 +378,6 @@
   }
 
   /* ── Issue detail panel ── */
-  .ip-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 300;
-    opacity: 0; pointer-events: none; transition: opacity .18s;
-  }
-  .ip-drawer {
-    position: fixed; top: 0; right: 0; bottom: 0; width: 480px; max-width: 100vw;
-    background: var(--panel); border-left: 1px solid var(--border);
-    display: flex; flex-direction: column; z-index: 301;
-    transform: translateX(100%); transition: transform .2s ease;
-    overflow: hidden;
-  }
-  .issue-panel.open .ip-overlay  { opacity: 1; pointer-events: auto; }
-  .issue-panel.open .ip-drawer   { transform: translateX(0); }
   .ip-head {
     display: flex; align-items: center; gap: 8px;
     padding: 14px 16px; border-bottom: 1px solid var(--border);
@@ -408,9 +427,46 @@
 
   /* ── Calendar ── */
   .cal-wrap { margin-bottom: 18px; }
+  .cal-legend-row { padding: 9px 4px 0; display: flex; flex-direction: column; gap: 4px; }
+  .cal-grid[hidden], .year-grid[hidden] { display: none; }
+  .cal-mode { display: flex; gap: 2px; padding: 3px; margin-bottom: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; }
+  .cal-mode button { flex: 1; font-size: 12px; padding: 5px 8px; border: none; border-radius: 7px; background: none; color: var(--muted); }
+  .cal-mode button.active { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+  .year-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px 14px; padding: 12px;
+    border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); user-select: none;
+  }
+  .yr-month-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+  .yr-month-name { font-weight: 700; background: none; border: none; padding: 0; color: var(--text); font-size: 12px; }
+  .yr-month-name:hover { color: var(--accent); }
+  .yr-month-total { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .yr-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .yr-day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 9.5px; font-family: var(--mono); color: var(--text); border-radius: 4px;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .yr-day.pad { visibility: hidden; cursor: default; }
+  .yr-day.dim { color: var(--muted); opacity: .45; cursor: default; }
+  .yr-day.is-future { color: var(--muted); opacity: .6; }
+  .yr-day.is-today { border-color: var(--accent); color: var(--accent); font-weight: 800; }
+  .yr-day.is-selected { outline: 2px solid var(--accent); outline-offset: 0; }
+  .yr-day.is-range { box-shadow: inset 0 0 0 2px var(--accent-2); }
+  .yr-day:not(.pad):not(.dim):hover { filter: brightness(1.3); }
+  .cal-hint { font-size: 11px; color: var(--muted); opacity: .8; }
+  .cal-grid { user-select: none; }
+  .cal-cell.is-range { box-shadow: inset 0 0 0 2px var(--accent-2); opacity: 1; }
+  .cal-cell.future:not(.weekend), .cal-cell.day-off:not(.weekend) { cursor: pointer; }
+  .cal-cell.future.is-range { opacity: .85; }
+  .range-bar { margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(110,73,203,.35); border-left: 3px solid var(--accent-2); border-radius: var(--radius); background: rgba(110,73,203,.07); }
+  .range-text { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .range-text small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+  .range-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .range-actions button { font-size: 12.5px; padding: 6px 10px; }
+  .range-actions .range-cancel { margin-left: auto; }
   .cal-nav {
     display: flex; align-items: center; gap: 10px;
-    padding: 11px 16px; background: var(--panel-2);
+    padding: 8px 10px; background: var(--panel-2);
     border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0;
     border-bottom: none;
   }
@@ -430,7 +486,7 @@
   }
   .cal-dow.weekend { opacity: .5; }
   .cal-cell {
-    padding: 7px 8px; min-height: 62px; border-right: 1px solid var(--border);
+    padding: 6px 6px; min-height: 64px; border-right: 1px solid var(--border);
     border-bottom: 1px solid var(--border); cursor: pointer; position: relative;
     transition: background .1s;
   }
@@ -447,18 +503,37 @@
   .cal-cell.future { opacity: .35; cursor: default; }
   .cal-cell.future:hover { background: transparent !important; }
   .cal-num { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-  .cal-hours { font-size: 13px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+  .cal-hours { font-size: 12px; font-weight: 700; font-family: var(--mono); color: var(--text); }
   .cal-bar { height: 3px; border-radius: 2px; margin-top: 5px; background: var(--border); overflow: hidden; }
   .cal-bar-fill { height: 100%; border-radius: 2px; transition: width .2s; }
   .cal-type-tag { font-size: 10px; font-weight: 700; margin-top: 3px; opacity: .75; }
   .cal-loading { grid-column: 1/-1; text-align: center; padding: 32px; color: var(--muted); font-size: 14px; }
 
+  /* ── Days off overview (bottom left) ── */
+  .daysoff { margin-top: auto; flex: none; font-size: 13px; }
+  .daysoff summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 11px 14px; cursor: pointer; font-weight: 700; }
+  .daysoff-total { font-family: var(--mono); }
+  .daysoff-body { padding: 0 14px 12px; }
+  .daysoff-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  .daysoff-row span:last-child { font-family: var(--mono); }
+  .daysoff-dates { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+  .daysoff-dates button { font-size: 12px; padding: 2px 8px; border-radius: 6px; color: var(--muted); }
+  .daysoff-dates button:hover { color: var(--text); }
+  .daysoff-note { margin-top: 6px; color: var(--muted); font-size: 11px; }
+
   @media (max-width: 720px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
     .row .rproj { display: none; }
-    .ip-drawer { width: 100vw; }
     .cal-cell { min-height: 48px; padding: 5px 6px; }
-    .cal-hours { font-size: 12px; }
+    .cal-hours { font-size: 11px; }
+  }
+  @media (max-width: 1000px) {
+    #mainScreen.active { height: auto; min-height: 100vh; overflow: visible; }
+    .layout { display: block; }
+    .col-cal { width: auto; border-right: none; }
+    .col-day { padding: 18px 16px 60px; }
+    .col-detail { display: none; }
+    .col-detail.open { display: flex; position: fixed; inset: 0; width: 100vw; max-width: none; z-index: 300; border-left: none; }
   }
   @media (max-width: 420px) {
     .stats { grid-template-columns: 1fr; }
@@ -508,6 +583,48 @@
     </div>
   </header>
 
+  <div class="layout">
+  <aside class="col col-cal">
+  <!-- Calendar panel -->
+  <div id="calendarWrap" class="cal-wrap">
+    <div class="cal-mode" id="calMode">
+      <button data-mode="month" class="active">Month</button>
+      <button data-mode="year">Year</button>
+    </div>
+    <div class="cal-nav">
+      <button class="icon" id="calPrev">‹</button>
+      <span class="cal-title" id="calTitle"></span>
+      <button class="icon" id="calNext">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="year-grid" id="yearGrid" hidden></div>
+    <div class="cal-legend-row">
+      <div class="cal-legend">
+        <span class="cal-legend-dot" style="background:rgba(79,210,138,.6)"></span>8h+
+        <span class="cal-legend-dot" style="background:rgba(252,109,38,.55)"></span>Partial
+        <span class="cal-legend-dot" style="background:rgba(255,107,85,.35)"></span>None
+      </div>
+      <div class="cal-hint">Shift+click or drag to select several days</div>
+    </div>
+    <div class="range-bar" id="rangeBar" hidden>
+      <div class="range-text" id="rangeText"></div>
+      <div class="range-actions">
+        <button data-range-type="vacation">🌴 Vacation</button>
+        <button data-range-type="sick">🤒 Sick</button>
+        <button data-range-type="clear">Clear flag</button>
+        <button class="range-cancel" id="rangeCancel" title="Cancel selection (Esc)">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Days off overview, follows the year shown in the calendar -->
+  <details class="card daysoff" id="daysOff">
+    <summary><span id="daysOffTitle">Days off</span><span class="daysoff-total" id="daysOffTotal"></span></summary>
+    <div class="daysoff-body" id="daysOffBody"></div>
+  </details>
+  </aside>
+
+  <section class="col col-day">
   <div class="toolbar">
     <button class="icon" id="prevDay">‹</button>
     <div class="datepicker" id="datePicker">
@@ -524,7 +641,6 @@
     <input type="date" id="dateInput" hidden>
     <button class="icon" id="nextDay">›</button>
     <button id="todayBtn">Today</button>
-    <button id="calToggleBtn">Calendar</button>
     <button class="day-type-btn" id="sickBtn">Sick day</button>
     <button class="day-type-btn" id="vacationBtn">Vacation</button>
     <div class="spacer"></div>
@@ -532,22 +648,6 @@
   </div>
 
   <div id="dayBanner" hidden></div>
-
-  <!-- Calendar panel -->
-  <div id="calendarWrap" class="cal-wrap" hidden>
-    <div class="cal-nav">
-      <button class="icon" id="calPrev">‹</button>
-      <span class="cal-title" id="calTitle"></span>
-      <button class="icon" id="calNext">›</button>
-      <div class="spacer"></div>
-      <div class="cal-legend">
-        <span class="cal-legend-dot" style="background:rgba(79,210,138,.6)"></span>8h+
-        <span class="cal-legend-dot" style="background:rgba(252,109,38,.55)"></span>Partial
-        <span class="cal-legend-dot" style="background:rgba(255,107,85,.35)"></span>None
-      </div>
-    </div>
-    <div class="cal-grid" id="calGrid"></div>
-  </div>
 
   <div class="stats">
     <div class="card stat">
@@ -566,6 +666,15 @@
       <div class="label">Activity events</div>
       <div class="value" id="statEvents">—</div>
     </div>
+  </div>
+
+  <!-- issue search -->
+  <div class="card search-card">
+    <div class="search-bar">
+      <input type="search" id="issueSearch" placeholder="Search GitLab issues by title, or paste an issue URL…  ( / )" autocomplete="off" spellcheck="false">
+      <label><input type="checkbox" id="searchClosed"> include closed</label>
+    </div>
+    <div id="searchResults" hidden></div>
   </div>
 
   <!-- pinned issues — always visible when there are pins -->
@@ -588,6 +697,7 @@
     <div class="logtime-footer">
       <button id="ltDistribute">Distribute evenly</button>
       <div class="spacer"></div>
+      <span class="lt-hint" title="In an hours field: r = rest of the day, 90m, 1:30, 1h30, ↑/↓ = ±15m">Enter next · Ctrl+Enter submit · r = rest</span>
       <div class="logtime-status" id="logTimeStatus"></div>
       <span class="lt-total" id="ltTotalFooter">0h / 8h</span>
       <button id="logTimeSubmit" class="primary">Submit</button>
@@ -598,6 +708,7 @@
   <div id="unloggedWrap" class="unlogged-wrap" hidden>
     <div class="unlogged-head">
       Issues worked on with no time logged
+      <button class="unlogged-add" id="unloggedAddAll" title="Add all to the log card and spread the day over them">Add all &amp; fill day</button>
       <span class="count" id="unloggedCount"></span>
     </div>
     <div id="unloggedList"></div>
@@ -618,27 +729,31 @@
     </div>
   </div>
 
-  <!-- Issue detail panel -->
-  <div class="issue-panel" id="issuePanel">
-    <div class="ip-overlay" id="ipOverlay"></div>
-    <div class="ip-drawer">
-      <div class="ip-head">
-        <span class="badge issue" id="ipBadge">ISSUE</span>
-        <span id="ipRef" style="font-family:var(--mono);font-size:13px;color:var(--muted)"></span>
-        <div class="spacer"></div>
-        <button class="ip-close" id="ipClose">✕</button>
-      </div>
-      <div class="ip-body">
-        <div class="ip-title" id="ipTitle"></div>
-        <div class="ip-meta" id="ipMeta"></div>
-        <hr class="ip-sep">
-        <div class="ip-desc-head">DESCRIPTION</div>
-        <div class="ip-desc" id="ipDesc"></div>
-      </div>
-      <div class="ip-footer">
-        <a id="ipOpenLink" class="ip-open-btn" href="#" target="_blank" rel="noopener">Open in GitLab ↗</a>
-      </div>
+  </section>
+
+  <!-- Issue detail panel (right column) -->
+  <aside class="col col-detail" id="issuePanel">
+    <div class="ip-empty">
+      <div class="big">Nothing selected yet</div>
+      <div>Click an issue to see its details here.</div>
     </div>
+    <div class="ip-head">
+      <span class="badge issue" id="ipBadge">ISSUE</span>
+      <span id="ipRef" style="font-family:var(--mono);font-size:13px;color:var(--muted)"></span>
+      <div class="spacer"></div>
+      <button class="ip-close" id="ipClose">✕</button>
+    </div>
+    <div class="ip-body">
+      <div class="ip-title" id="ipTitle"></div>
+      <div class="ip-meta" id="ipMeta"></div>
+      <hr class="ip-sep">
+      <div class="ip-desc-head">DESCRIPTION</div>
+      <div class="ip-desc" id="ipDesc"></div>
+    </div>
+    <div class="ip-footer">
+      <a id="ipOpenLink" class="ip-open-btn" href="#" target="_blank" rel="noopener">Open in GitLab ↗</a>
+    </div>
+  </aside>
   </div>
 </div>
 
@@ -1063,6 +1178,115 @@ document.addEventListener("click", e => {
   }
 });
 
+// Append an issue to the log card without losing hours/summaries already typed
+function addLogItem(issue, projectPath) {
+  if (logTimeItems.some(it => it.issue?.web_url === issue.web_url)) {
+    $("logTimeCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  const hours = ltHoursInputs().map(el => el.value);
+  const sums  = ltSummaryInputs().map(el => el.value);
+  renderLogTime([...logTimeItems, { issue, projectPath }]);
+  const hIn = ltHoursInputs(), sIn = ltSummaryInputs();
+  hours.forEach((v, i) => { if (hIn[i]) hIn[i].value = v; });
+  sums.forEach((v, i)  => { if (sIn[i]) sIn[i].value = v; });
+  updateAllocation();
+  $("logTimeCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const target = ltHoursInputs().pop();
+  if (target) { target.focus(); target.select(); }
+}
+
+// ══════════════════════════════════════════
+// ISSUE SEARCH
+// ══════════════════════════════════════════
+let _searchResults = [], _searchCtl = null, _searchTimer = null;
+
+function issueProjectPath(issue) {
+  const ref = issue.references?.full;
+  return (ref ? ref.replace(/#\d+$/, "") : "") || projectPathFromWebUrl(issue.web_url || "") || String(issue.project_id);
+}
+
+async function runSearch() {
+  const q = $("issueSearch").value.trim();
+  const box = $("searchResults");
+  if (_searchCtl) _searchCtl.abort();
+  if (q.length < 2) { box.hidden = true; return; }
+  _searchCtl = new AbortController();
+  const signal = _searchCtl.signal;
+  box.hidden = false;
+  box.innerHTML = `<div class="search-msg">Searching…</div>`;
+
+  const { token, apiBase } = getConfig();
+  const headers = { "Authorization": `Bearer ${token}` };
+  try {
+    let issues;
+    const urlMatch = q.match(/^https?:\/\/[^/]+\/(.+?)\/-\/(?:issues|work_items)\/(\d+)/);
+    if (urlMatch) {
+      const res = await fetch(`${apiBase}/api/v4/projects/${encodeURIComponent(urlMatch[1])}/issues/${urlMatch[2]}`, { headers, signal });
+      issues = res.ok ? [await res.json()] : [];
+    } else {
+      const state = $("searchClosed").checked ? "all" : "opened";
+      const res = await fetch(`${apiBase}/api/v4/issues?scope=all&state=${state}&order_by=updated_at&per_page=15&search=${encodeURIComponent(q)}`, { headers, signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      issues = await res.json();
+    }
+    renderSearchResults(issues);
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    box.innerHTML = `<div class="search-msg err-text">Search failed: ${esc(err.message)}</div>`;
+  }
+}
+
+function renderSearchResults(issues) {
+  _searchResults = issues;
+  const box = $("searchResults");
+  if (!issues.length) { box.innerHTML = `<div class="search-msg">No issues found.</div>`; return; }
+  box.innerHTML = issues.map((issue, i) => {
+    const proj   = issueProjectPath(issue);
+    const added  = logTimeItems.some(it => it.issue?.web_url === issue.web_url);
+    const pinned = isPinned(issue.web_url);
+    const closed = issue.state === "closed" ? ` <span style="color:var(--muted);font-size:11px">(closed)</span>` : "";
+    return `
+      <div class="row">
+        <div class="rdesc">
+          <span class="badge issue">ISSUE</span>
+          <a href="${esc(issue.web_url)}" class="detail-link" data-src="search" data-idx="${i}" target="_blank" rel="noopener">#${issue.iid}: ${esc(issue.title)}</a>${closed}
+        </div>
+        <div class="row-actions">
+          <button class="pin-btn${pinned ? " pinned" : ""}" data-pin-url="${esc(issue.web_url)}" data-pin-iid="${issue.iid}" data-pin-title="${esc(issue.title)}" data-pin-proj="${esc(proj)}">${pinned ? "Pinned" : "Pin"}</button>
+          <button class="search-add" data-idx="${i}"${added ? " disabled" : ""}>${added ? "Added" : "+ Log time"}</button>
+        </div>
+        <div class="rproj">${esc(proj)}</div>
+      </div>`;
+  }).join("");
+}
+
+$("issueSearch").addEventListener("input", () => {
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(runSearch, 300);
+});
+$("searchClosed").addEventListener("change", runSearch);
+$("issueSearch").addEventListener("keydown", e => {
+  if (e.key === "Enter") { clearTimeout(_searchTimer); runSearch(); }
+  if (e.key === "Escape") { e.target.value = ""; $("searchResults").hidden = true; e.target.blur(); }
+});
+$("searchResults").addEventListener("click", e => {
+  const btn = e.target.closest(".search-add");
+  if (!btn) return;
+  const issue = _searchResults[parseInt(btn.dataset.idx, 10)];
+  if (!issue) return;
+  addLogItem(issue, issueProjectPath(issue));
+  btn.disabled = true;
+  btn.textContent = "Added";
+});
+// "/" focuses the search box
+document.addEventListener("keydown", e => {
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(input|textarea|select)$/i.test(document.activeElement?.tagName)) return;
+  e.preventDefault();
+  $("issueSearch").focus();
+});
+
 // "Log time" button on a pinned issue — fetch the full issue and append to the log time card
 document.addEventListener("click", async e => {
   const btn = e.target.closest(".pin-log-btn");
@@ -1089,9 +1313,7 @@ document.addEventListener("click", async e => {
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const issue = await res.json();
-    logTimeItems = [...logTimeItems, { issue, projectPath: pin.projectPath }];
-    renderLogTime(logTimeItems);
-    $("logTimeCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    addLogItem(issue, pin.projectPath);
   } catch (err) {
     btn.disabled = false;
     btn.textContent = "+ Log time";
@@ -1320,7 +1542,45 @@ function setDayType(date, type) {
   const t = getDayTypes();
   if (type) t[date] = type; else delete t[date];
   localStorage.setItem("glt_day_types", JSON.stringify(t));
+  renderDaysOff();
 }
+
+// Counts flagged weekdays in one year, split into taken (up to today) and planned
+function renderDaysOff() {
+  const year  = String(_calYear);
+  const today = toISODate(new Date());
+  const flagged = Object.entries(getDayTypes())
+    .filter(([iso]) => iso.startsWith(`${year}-`) && isWeekdayISO(iso))
+    .sort();
+  const taken = flagged.filter(([iso]) => iso <= today);
+
+  $("daysOffTitle").textContent = `Days off in ${year}`;
+  $("daysOffTotal").textContent = taken.length;
+
+  const fmt = iso => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const section = (label, entries) => `
+    <div class="daysoff-row"><span>${label}</span><span>${entries.length}</span></div>
+    ${entries.length ? `<div class="daysoff-dates">${entries.map(([iso]) =>
+      `<button data-jump="${esc(iso)}">${fmt(iso)}</button>`).join("")}</div>` : ""}`;
+  const planned = flagged.filter(([iso]) => iso > today);
+
+  $("daysOffBody").innerHTML =
+    section("🌴 Vacation", taken.filter(([, type]) => type === "vacation")) +
+    section("🤒 Sick",     taken.filter(([, type]) => type === "sick")) +
+    (planned.length ? section("Still planned", planned) : "") +
+    `<div class="daysoff-note">Counts weekdays you marked as vacation or sick in this browser.</div>`;
+}
+
+$("daysOffBody").addEventListener("click", e => {
+  const btn = e.target.closest("[data-jump]");
+  if (!btn) return;
+  const iso = btn.dataset.jump;
+  $("dateInput").value = iso;
+  localStorage.setItem(LS.date, iso);
+  renderDayBanner(iso);
+  DP.updateTrigger();
+  load();
+});
 
 const DAY_TYPE_LABELS = {
   sick:     "Sick day",
@@ -1468,6 +1728,7 @@ function renderLogTime(items) {
             <input class="logtime-hours" type="text" inputmode="decimal" placeholder="0">
             <button class="lt-adj" data-delta="0.5">+</button>
             <span class="lt-unit">h</span>
+            <button class="lt-fill" title="Fill the rest of the day">Rest</button>
             <span class="lt-pct" id="ltPct-${i}">—</span>
           </div>
           <span class="row-result" id="rowResult-${i}"></span>
@@ -1483,11 +1744,73 @@ function renderLogTime(items) {
   card.hidden = false;
 }
 
+const roundQ = n => Math.round(n * 4) / 4;
+
+// Hours still free for the row at idx (day budget minus all other rows)
+function ltRemainingFor(idx) {
+  const others = ltHoursInputs().reduce((s, el, i) => i === idx ? s : s + (parseFloat(el.value) || 0), 0);
+  return Math.max(0, roundQ(WORKDAY - others));
+}
+
+// Accepts: 2, 2.5, 2,5, 1:30, 1h30, 1h, 90m, r / rest
+function parseHoursInput(str, idx) {
+  const v = (str || "").trim().toLowerCase().replace(",", ".");
+  if (!v) return "";
+  if (v === "r" || v === "rest") return ltRemainingFor(idx);
+  let m;
+  if ((m = v.match(/^(\d+):(\d{1,2})$/)) || (m = v.match(/^(\d+)h\s*(\d{1,2})m?$/))) return (+m[1] + +m[2] / 60);
+  if ((m = v.match(/^(\d+(?:\.\d+)?)h$/))) return +m[1];
+  if ((m = v.match(/^(\d+(?:\.\d+)?)m$/))) return +m[1] / 60;
+  const n = parseFloat(v);
+  return isNaN(n) ? "" : n;
+}
+
+function normalizeHours(input, idx) {
+  const val = parseHoursInput(input.value, idx);
+  input.value = val === "" ? "" : Math.round(val * 100) / 100;
+  updateAllocation();
+}
+
+$("logTimeRows").addEventListener("change", e => {
+  if (!e.target.classList.contains("logtime-hours")) return;
+  normalizeHours(e.target, ltHoursInputs().indexOf(e.target));
+});
+
+$("logTimeRows").addEventListener("keydown", e => {
+  const t = e.target;
+  const isHours = t.classList.contains("logtime-hours");
+  const isSummary = t.classList.contains("logtime-summary");
+  if (!isHours && !isSummary) return;
+  const hours = ltHoursInputs();
+  const idx = (isHours ? hours : ltSummaryInputs()).indexOf(t);
+
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (isHours) normalizeHours(t, idx);
+    if (e.ctrlKey || e.metaKey) { submitTimeLogs(); return; }
+    if (isSummary) { hours[idx].focus(); hours[idx].select(); return; }
+    const next = hours[idx + 1];
+    if (next) { next.focus(); next.select(); } else $("logTimeSubmit").focus();
+  } else if (isHours && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault();
+    const cur = parseFloat(parseHoursInput(t.value, idx)) || 0;
+    t.value = Math.max(0, roundQ(cur + (e.key === "ArrowUp" ? 0.25 : -0.25)));
+    updateAllocation();
+  }
+});
+
 // Registered once — not inside renderLogTime to avoid duplicate listeners on re-render
 $("logTimeRows").addEventListener("input", e => {
   if (e.target.classList.contains("logtime-hours")) updateAllocation();
 });
 $("logTimeRows").addEventListener("click", e => {
+  const fill = e.target.closest(".lt-fill");
+  if (fill) {
+    const idx = [...$("logTimeRows").querySelectorAll(".logtime-row")].indexOf(fill.closest(".logtime-row"));
+    ltHoursInputs()[idx].value = ltRemainingFor(idx);
+    updateAllocation();
+    return;
+  }
   const btn = e.target.closest(".lt-adj");
   if (!btn) return;
   const allInputs   = ltHoursInputs();
@@ -1515,7 +1838,7 @@ $("logTimeRows").addEventListener("click", e => {
   updateAllocation();
 });
 
-$("ltDistribute").addEventListener("click", () => {
+function distributeEvenly() {
   const rows = [...$("logTimeRows").querySelectorAll(".logtime-row")];
   if (!rows.length) return;
 
@@ -1530,12 +1853,26 @@ $("ltDistribute").addEventListener("click", () => {
   const remaining = Math.max(0, WORKDAY - reviewRows.length * REVIEW_CAP);
   const n = normalRows.length;
   if (n) {
-    const base  = Math.floor(remaining / n);
-    const extra = remaining - base * n;
-    normalRows.forEach((r, i) => { r.querySelector(".logtime-hours").value = base + (i < extra ? 1 : 0); });
+    // Split in whole hours; in half hours when the review rows leave a .5 remainder
+    const unit  = Number.isInteger(remaining) ? 1 : 0.5;
+    const units = Math.round(remaining / unit);
+    const base  = Math.floor(units / n);
+    const extra = units - base * n;
+    normalRows.forEach((r, i) => { r.querySelector(".logtime-hours").value = (base + (i < extra ? 1 : 0)) * unit; });
   }
 
   updateAllocation();
+}
+$("ltDistribute").addEventListener("click", distributeEvenly);
+
+// Add every unlogged issue/MR to the log card, then spread the day over them
+$("unloggedAddAll").addEventListener("click", () => {
+  const keyOf = it => (it.mr ? it.mr.web_url : it.issue.web_url);
+  const have = new Set(logTimeItems.map(keyOf));
+  const missing = _unloggedItems.filter(it => !have.has(keyOf(it)));
+  if (missing.length) renderLogTime([...logTimeItems, ...missing]);
+  if (logTimeItems.length > 1) distributeEvenly();
+  $("logTimeCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 
 async function submitTimeLogs() {
@@ -1640,6 +1977,27 @@ $("timelogResults").addEventListener("click", e => {
     });
 });
 
+// ── URL ↔ selected day (?date=YYYY-MM-DD) ──
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+let _urlSynced = false;
+function syncUrl(iso) {
+  const u = new URL(location.href);
+  if (u.searchParams.get("date") === iso) { _urlSynced = true; return; }
+  u.searchParams.set("date", iso);
+  // First sync replaces the entry (no extra back-step); later day changes add history
+  history[_urlSynced ? "pushState" : "replaceState"](null, "", u);
+  _urlSynced = true;
+}
+window.addEventListener("popstate", () => {
+  const d = new URLSearchParams(location.search).get("date");
+  if (!ISO_RE.test(d || "") || d === $("dateInput").value || !isConfigured()) return;
+  $("dateInput").value = d;
+  localStorage.setItem(LS.date, d);
+  renderDayBanner(d);
+  DP.updateTrigger();
+  load();
+});
+
 // ── Load ──
 let _loadController = null;
 
@@ -1649,11 +2007,16 @@ async function load() {
   _loadController = new AbortController();
   const signal = _loadController.signal;
 
-  if (!$("calendarWrap").hidden) loadCalendar();
+  {
+    const d = new Date($("dateInput").value + "T12:00:00");
+    if (!isNaN(d)) { _calYear = d.getFullYear(); _calMonth = d.getMonth(); }
+    loadCalendar();
+  }
 
   const { token, username, apiBase } = getConfig();
   const isoDate = $("dateInput").value;
   if (!isoDate) return;
+  syncUrl(isoDate);
 
   renderPinned();
   $("timelogResults").innerHTML = `<div class="state"><div class="spinner"></div>Loading…</div>`;
@@ -1692,10 +2055,16 @@ async function load() {
 
 // ── Calendar ──
 let _calController = null;
+let _calNodes = [];
 let _calYear  = new Date().getFullYear();
 let _calMonth = new Date().getMonth();
 
+let _calMode = "month";
+let _yearCache = { year: null, nodes: [] };
+
 async function loadCalendar() {
+  renderDaysOff();   // follows the displayed year, independent of the API
+  if (_calMode === "year") return loadYear();
   if (_calController) _calController.abort();
   _calController = new AbortController();
   const signal = _calController.signal;
@@ -1717,12 +2086,122 @@ async function loadCalendar() {
       resolveUserId(apiBase, token, username, signal),
       fetchTimelogs(apiBase, token, username, startTime, endTime, signal),
     ]);
+    _calNodes = nodes;
     renderCalendar(nodes, year, month);
   } catch (err) {
     if (err.name === "AbortError") return;
     $("calGrid").innerHTML = `<div class="cal-loading" style="color:#ff8d7a">Failed to load: ${esc(err.message)}</div>`;
   }
 }
+
+async function loadYear() {
+  if (_calController) _calController.abort();
+  _calController = new AbortController();
+  const signal = _calController.signal;
+  const { token, username, apiBase } = getConfig();
+  const year = _calYear;
+  $("calTitle").textContent = String(year);
+
+  // Show cached data straight away (no flicker), then refresh
+  if (_yearCache.year === year) renderYear(_yearCache.nodes, year);
+  else $("yearGrid").innerHTML = `<div class="cal-loading" style="grid-column:1/-1">Loading…</div>`;
+
+  try {
+    const [, nodes] = await Promise.all([
+      resolveUserId(apiBase, token, username, signal),
+      fetchTimelogs(apiBase, token, username,
+        new Date(year, 0, 1, 0, 0, 0).toISOString(),
+        new Date(year, 11, 31, 23, 59, 59).toISOString(), signal),
+    ]);
+    _yearCache = { year, nodes };
+    renderYear(nodes, year);
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    $("yearGrid").innerHTML = `<div class="cal-loading" style="grid-column:1/-1;color:#ff8d7a">Failed to load: ${esc(err.message)}</div>`;
+  }
+}
+
+function renderYear(nodes, year) {
+  const dayTypes = getDayTypes();
+  const today    = toISODate(new Date());
+  const selected = $("dateInput").value;
+  const MONTHS   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  const hoursPerDay = new Map();
+  for (const n of nodes) {
+    const d = toISODate(new Date(n.spentAt));
+    hoursPerDay.set(d, (hoursPerDay.get(d) || 0) + n.timeSpent / 3600);
+  }
+
+  let html = "";
+  for (let m = 0; m < 12; m++) {
+    const first = new Date(year, m, 1).getDay();
+    const dim   = new Date(year, m + 1, 0).getDate();
+    let monthTotal = 0, cells = "";
+    for (let i = 0; i < first; i++) cells += `<div class="yr-day pad"></div>`;
+    for (let d = 1; d <= dim; d++) {
+      const iso = `${year}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const dow = new Date(year, m, d).getDay();
+      const weekend = dow === 0 || dow === 6;
+      const future  = iso > today;
+      const type    = dayTypes[iso] || null;
+      const hours   = hoursPerDay.get(iso) || 0;
+      monthTotal += hours;
+
+      let bg = "";
+      if (type === "vacation")      bg = "rgba(116,187,248,.4)";
+      else if (type === "sick")     bg = "rgba(255,141,122,.4)";
+      else if (!weekend && !future) {
+        bg = hours >= 8 ? "rgba(79,210,138,.55)"
+           : hours >= 4 ? "rgba(252,109,38,.5)"
+           : hours > 0  ? "rgba(252,109,38,.28)"
+           :              "rgba(255,107,85,.18)";
+      }
+      const cls = ["yr-day",
+        weekend && !type ? "dim" : "",
+        future ? "is-future" : "",
+        iso === today ? "is-today" : "",
+        iso === selected ? "is-selected" : "",
+      ].filter(Boolean).join(" ");
+      const label = new Date(year, m, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+      const tip = type ? `${label} — ${DAY_TYPE_LABELS[type]}` : hours ? `${label} — ${fmtDuration(hours * 3600)}` : label;
+      cells += `<div class="${cls}" style="background:${bg}" data-cal-date="${iso}" title="${esc(tip)}">${d}</div>`;
+    }
+    html += `
+      <div class="yr-month">
+        <div class="yr-month-head">
+          <button class="yr-month-name" data-month="${m}" title="Open ${MONTHS[m]} in month view">${MONTHS[m]}</button>
+          <span class="yr-month-total">${monthTotal ? fmtDuration(monthTotal * 3600) : ""}</span>
+        </div>
+        <div class="yr-days">${cells}</div>
+      </div>`;
+  }
+  $("yearGrid").innerHTML = html;
+  applyRange();
+}
+
+function rerenderCal() {
+  if (_calMode === "year") renderYear(_yearCache.nodes, _calYear);
+  else renderCalendar(_calNodes, _calYear, _calMonth);
+}
+
+function setCalMode(mode) {
+  _calMode = mode;
+  $("calGrid").hidden  = mode === "year";
+  $("yearGrid").hidden = mode !== "year";
+  $("calMode").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  loadCalendar();
+}
+$("calMode").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]");
+  if (b && b.dataset.mode !== _calMode) setCalMode(b.dataset.mode);
+});
+$("yearGrid").addEventListener("click", e => {
+  const b = e.target.closest(".yr-month-name");
+  if (!b) return;
+  _calMonth = parseInt(b.dataset.month, 10);
+  setCalMode("month");
+});
 
 function renderCalendar(nodes, year, month) {
   const dayTypes  = getDayTypes();
@@ -1798,41 +2277,116 @@ function renderCalendar(nodes, year, month) {
 
   $("calGrid").innerHTML = html;
 
-  // Click a day to navigate there
-  $("calGrid").querySelectorAll(".cal-cell[data-cal-date]").forEach(cell => {
-    const iso = cell.dataset.calDate;
-    const dow = new Date(iso).getDay();
-    if (dow === 0 || dow === 6 || iso > today || dayTypes[iso]) return;
-    cell.addEventListener("click", () => {
-      $("calGrid").querySelectorAll(".is-selected").forEach(c => c.classList.remove("is-selected"));
-      cell.classList.add("is-selected");
-      $("dateInput").value = iso;
-      localStorage.setItem(LS.date, iso);
-      renderDayBanner(iso);
-      DP.updateTrigger();
-      load();
-    });
-  });
+  applyRange();
 }
 
-$("calToggleBtn").addEventListener("click", () => {
-  const wrap = $("calendarWrap");
-  const opening = wrap.hidden;
-  wrap.hidden = !opening;
-  $("calToggleBtn").classList.toggle("active", opening);
-  if (opening) {
-    const d = new Date($("dateInput").value + "T12:00:00");
-    _calYear  = d.getFullYear();
-    _calMonth = d.getMonth();
-    loadCalendar();
-  }
+// ── Range selection (vacation / sick) ──
+let _selFrom = null, _selTo = null, _selAnchor = null;
+let _drag = null, _suppressClick = false;
+
+const isWeekdayISO = iso => { const d = new Date(`${iso}T12:00:00`).getDay(); return d !== 0 && d !== 6; };
+
+function selectedWeekdays() {
+  if (!_selFrom) return [];
+  const [a, b] = _selFrom <= _selTo ? [_selFrom, _selTo] : [_selTo, _selFrom];
+  const out = [];
+  for (let d = a, guard = 0; d <= b && guard < 400; d = shiftISODate(d, 1), guard++)
+    if (isWeekdayISO(d)) out.push(d);
+  return out;
+}
+
+function setRange(from, to) { _selFrom = from; _selTo = to; applyRange(); }
+function clearRange() { _selFrom = _selTo = null; applyRange(); }
+
+function applyRange() {
+  const days = new Set(selectedWeekdays());
+  document.querySelectorAll(".cal-cell[data-cal-date], .yr-day[data-cal-date]").forEach(c =>
+    c.classList.toggle("is-range", days.has(c.dataset.calDate)));
+  const bar = $("rangeBar");
+  bar.hidden = !days.size;
+  if (!days.size) return;
+  const list = [...days];
+  const fmt = iso => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  $("rangeText").innerHTML = `${list.length} day${list.length > 1 ? "s" : ""} selected` +
+    `<small>${fmt(list[0])}${list.length > 1 ? " – " + fmt(list[list.length - 1]) : ""} · weekends skipped</small>`;
+}
+
+function applyRangeType(type) {
+  const days = selectedWeekdays();
+  if (!days.length) return;
+  const t = getDayTypes();
+  for (const d of days) { if (type === "clear") delete t[d]; else t[d] = type; }
+  localStorage.setItem("glt_day_types", JSON.stringify(t));
+  renderDaysOff();
+  clearRange();
+  renderDayBanner($("dateInput").value);
+  rerenderCal();
+}
+
+const calCell = el => el.closest?.(".cal-cell[data-cal-date], .yr-day[data-cal-date]");
+const calGrids = [$("calGrid"), $("yearGrid")];
+
+calGrids.forEach(g => g.addEventListener("mousedown", e => {
+  const cell = calCell(e.target);
+  if (e.button !== 0 || !cell || e.shiftKey) return;
+  _drag = { start: cell.dataset.calDate, moved: false };
+}));
+calGrids.forEach(g => g.addEventListener("mouseover", e => {
+  const cell = calCell(e.target);
+  if (!_drag || !cell || cell.dataset.calDate === _drag.start && !_drag.moved) return;
+  _drag.moved = true;
+  _selAnchor = _drag.start;
+  setRange(_drag.start, cell.dataset.calDate);
+}));
+document.addEventListener("mouseup", () => {
+  if (_drag?.moved) _suppressClick = true;
+  _drag = null;
 });
+
+calGrids.forEach(g => g.addEventListener("click", e => {
+  const cell = calCell(e.target);
+  if (!cell) return;
+  if (_suppressClick) { _suppressClick = false; return; }
+  const iso = cell.dataset.calDate;
+  const today = toISODate(new Date());
+
+  if (e.shiftKey) {
+    e.preventDefault();
+    const anchor = _selAnchor || $("dateInput").value;
+    _selAnchor = anchor;
+    setRange(anchor, iso);
+    return;
+  }
+  if (!isWeekdayISO(iso)) return;
+
+  _selAnchor = iso;
+  if (iso > today) { setRange(iso, iso); return; }   // future: select (can't log time yet)
+
+  clearRange();
+  document.querySelectorAll(".cal-cell.is-selected, .yr-day.is-selected").forEach(c => c.classList.remove("is-selected"));
+  cell.classList.add("is-selected");
+  $("dateInput").value = iso;
+  localStorage.setItem(LS.date, iso);
+  renderDayBanner(iso);
+  DP.updateTrigger();
+  load();
+}));
+
+$("rangeBar").addEventListener("click", e => {
+  const btn = e.target.closest("[data-range-type]");
+  if (btn) applyRangeType(btn.dataset.rangeType);
+});
+$("rangeCancel").addEventListener("click", clearRange);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && _selFrom) clearRange(); });
+
 $("calPrev").addEventListener("click", () => {
-  if (--_calMonth < 0) { _calMonth = 11; _calYear--; }
+  if (_calMode === "year") _calYear--;
+  else if (--_calMonth < 0) { _calMonth = 11; _calYear--; }
   loadCalendar();
 });
 $("calNext").addEventListener("click", () => {
-  if (++_calMonth > 11) { _calMonth = 0; _calYear++; }
+  if (_calMode === "year") _calYear++;
+  else if (++_calMonth > 11) { _calMonth = 0; _calYear++; }
   loadCalendar();
 });
 
@@ -2053,14 +2607,15 @@ function openDetailPanel(obj, type) {
 function closeIssuePanel() { $("issuePanel").classList.remove("open"); }
 
 $("ipClose").addEventListener("click", closeIssuePanel);
-$("ipOverlay").addEventListener("click", closeIssuePanel);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeIssuePanel(); });
 
 // Event delegation: detail button on unlogged list and log time card
 function openDetailFromEl(el) {
   const idx  = parseInt(el.dataset.idx, 10);
   const src  = el.dataset.src;
-  const item = src === "unlogged" ? _unloggedItems[idx] : logTimeItems[idx];
+  const item = src === "unlogged" ? _unloggedItems[idx]
+             : src === "search"   ? (_searchResults[idx] && { issue: _searchResults[idx] })
+             : logTimeItems[idx];
   if (!item) return;
   if (item.mr) openDetailPanel(item.mr, "mr");
   else if (item.issue) openDetailPanel(item.issue, "issue");
@@ -2103,7 +2658,10 @@ $("todayBtn").addEventListener("click", () => {
 $("loadBtn").addEventListener("click", load);
 
 // ── Init ──
-$("dateInput").value = localStorage.getItem(LS.date) || toISODate(new Date());
+{
+  const fromUrl = new URLSearchParams(location.search).get("date");
+  $("dateInput").value = (ISO_RE.test(fromUrl || "") && fromUrl) || localStorage.getItem(LS.date) || toISODate(new Date());
+}
 if (isConfigured()) { showMain(); renderPinned(); renderDayBanner($("dateInput").value); DP.init(); load(); }
 else { showSetup(); }
 </script>

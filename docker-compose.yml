@@ -6,4 +6,4 @@ services:
       dockerfile: ./Dockerfile
     container_name: gitlab-timelogs
     volumes:
-      - ./index.html:/usr/share/nginx/html/index.html
+      - ./public:/usr/share/nginx/html:ro

@@ -1,6 +1,6 @@
 # GitLab Timelogs
 
-A single-file browser app for reviewing and logging time on GitLab issues and merge requests. No build step, no dependencies — open `index.html` directly in your browser.
+A single-file browser app for reviewing and logging time on GitLab issues and merge requests. No build step, no dependencies — open `public/index.html` directly in your browser.
 
 ![Login](/screenshot-login.png)
 
@@ -33,7 +33,7 @@ docker compose up -d
 
 ## Setup
 
-1. Open `index.html` in your browser (or the Docker URL above).
+1. Open `public/index.html` in your browser (or the Docker URL above).
 2. Create a GitLab Personal Access Token with the `api` scope at **gitlab.com → User Settings → Access Tokens**.
 3. Enter your token, your GitLab username, and the API base URL (defaults to `https://gitlab.com`; change this for self-hosted instances).
 4. Click **Save & continue**.
@@ -59,6 +59,8 @@ Click any cell to jump to that day.
 ### Day types
 
 Mark a day as **Sick day** or **Vacation** using the toolbar buttons. A banner is shown as a reminder that no time logging is required. The setting is stored locally and visible in the calendar.
+
+The **Days off** panel at the bottom left counts the weekdays marked as vacation or sick in the year shown in the calendar. Click it to see the dates, and click a date to jump to that day. Future days are listed separately as planned.
 
 ### Time logged
 
